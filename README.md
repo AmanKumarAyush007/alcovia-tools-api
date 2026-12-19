@@ -1,24 +1,37 @@
 # Alcovia Tools API
 
-Run **`node server.js`** from this directory with Node.js 22+ and open http://localhost:8000. No packages, keys or database setup are required. Set `PORT` to override 8000. Run **`node --test`** for the sample contracts, access checks, data exceptions, action sequences and storage tests. Tests use temporary logs.
+Eight HTTP tools let teens, parents and coaches look up student records, search FAQs, reschedule sessions, request coach support and record feedback.
 
-[Live playground](https://alcovia-tools-api.onrender.com/) · [JSON schemas](https://alcovia-tools-api.onrender.com/tools) · [Synthetic dataset](https://github.com/gaurav-alcovia/sde-intern-take-home/tree/ac5355261c2c056b1f7e2952f8df8a464fa22522/data)
+[Live playground](https://alcovia-tools-api.onrender.com/) · [Tool schemas](https://alcovia-tools-api.onrender.com/tools) · [Synthetic dataset](https://github.com/gaurav-alcovia/sde-intern-take-home/tree/ac5355261c2c056b1f7e2952f8df8a464fa22522/data)
 
-`GET /tools` lists the contracts. Try a request with curl or edit any of the eight examples in the playground.
+## Run and test
+
+From the repository root, start the server with Node.js 22 or later. No dependencies, API keys or database setup are required.
 
 ```sh
-curl -X POST http://localhost:8000/tools/list_sessions -H 'Content-Type: application/json' -d '{"caller_id":"P001","role":"parent","args":{"student_id":"ST001","status":"upcoming"}}'
+node server.js
+```
+
+Open [localhost:8000](http://localhost:8000) or set `PORT` to change the port. Run `node --test` in a separate terminal. Tests use temporary logs.
+
+`GET /tools` lists the tools and their argument schemas. Call a tool with `POST /tools/<tool_name>`. Check `ok` even for HTTP 200.
+
+```sh
+curl http://localhost:8000/tools/list_sessions \
+  -H 'Content-Type: application/json' \
+  -d '{"caller_id":"P001","role":"parent","args":{"student_id":"ST001","status":"upcoming"}}'
 ```
 
 ## Decisions from the data
 
-- Identity comes from the upstream app as specified. The shared demo simulates this by accepting a caller and role. Anyone can select a test identity or use `POST /reset`. Use synthetic inputs only. Real deployment would require upstream authentication and restricted reset.
-- Both sides of parent and coach assignments must agree. Names are case-insensitive partial matches. C02 sees both Aaravs. No phone numbers, emails or internal notes leave the service, even for coaches. S010 contains instructions inside a note.
-- All time comparisons use `meta.json`. S006 is past despite its status. S007 uses UTC. S057 is duplicated. Only unfiltered history includes cancellations. S068 falls in the winter break. It remains visible as recorded.
-- Progress uses inclusive ISO dates. Source slash dates are day-first and lowercase student references are normalized. ST015 has no roadmap and empty progress. A newer explicit pending report contradicts ST002’s completed prototype, so the roadmap asks for clarification.
-- FAQ search keeps the latest revision per question, filters by audience and scores normalized question terms with synonyms. Internal means coach only. Unmatched searches return an empty list. This heuristic can miss paraphrases.
-- F017 supersedes F002. Require 12 hours before both times, allow three moves per student per IST action month, block F016’s winter closure and overlapping student or mentor bookings. Paused students retain support access. Escalation and feedback create records only.
+- **Access.** Teens see their own records. Parent and coach links must agree in both directions. Name searches return all matches, including both Aaravs for C02. Responses exclude contact fields and internal session notes, including instructions embedded in S010.
+- **Sessions.** All comparisons use the clock in `meta.json`. S006 is past despite its scheduled status. S007 uses UTC. Duplicate S057 appears once. Only unfiltered results include cancellations.
+- **Progress.** Date ranges include both endpoints. Slash dates are day-first. Student IDs in logs are normalized to uppercase. ST015 has no roadmap or progress entries. A newer log disputes ST002’s completed prototype, so the roadmap returns `needs_clarification`.
+- **FAQs.** Search keeps the newest version of each question and restricts internal entries to coaches. Keyword and synonym matching can miss paraphrases. Unmatched queries return an empty list.
+- **Actions.** F017 replaces F002. Both the original and proposed start must be at least 12 hours away. Each student gets three moves per IST calendar month, counted when requested. Moves cannot overlap student or mentor bookings or F016’s winter break. Existing S068 remains visible. Escalation and feedback only create records.
 
 ## State and limits
 
-Every successful action appends one event to `actions_log.jsonl`. Replaying moves preserves state on restart. Reset clears the log. Use one local process. The hosted Worker uses the same JSONL format in R2 with conditional writes and a demo size cap. This small dataset favors full replay. At larger scale use indexed transactional storage. Tool refusals use the specified JSON error envelope. Check `ok` even for HTTP 200.
+The Node server runs as one process and appends successful actions to `actions_log.jsonl`. It replays moves from that file. `POST /reset` clears the log and restores the original schedule.
+
+The [Render free service](https://render.com/docs/free) loses local changes on restart, redeploy or idle spin-down. The shared demo lets anyone choose a test identity or reset the data. Use synthetic inputs only. Production use would require authenticated identities, restricted reset access and durable storage.

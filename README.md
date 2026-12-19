@@ -2,7 +2,7 @@
 
 Run **`node server.js`** from this directory with Node.js 22+ and open http://localhost:8000. No packages, keys or database setup are required. Set `PORT` to override 8000. Run **`node --test`** for the sample contracts, access checks, data exceptions, action sequences and storage tests. Tests use temporary logs.
 
-[Live playground](https://alcovia-tools-demo-5ea3.ribbedpumpkin128.chatgpt.site/) · [JSON schemas](https://alcovia-tools-demo-5ea3.ribbedpumpkin128.chatgpt.site/tools) · [Synthetic dataset](https://github.com/gaurav-alcovia/sde-intern-take-home/tree/ac5355261c2c056b1f7e2952f8df8a464fa22522/data)
+[Live playground](https://alcovia-tools-api.onrender.com/) · [JSON schemas](https://alcovia-tools-api.onrender.com/tools) · [Synthetic dataset](https://github.com/gaurav-alcovia/sde-intern-take-home/tree/ac5355261c2c056b1f7e2952f8df8a464fa22522/data)
 
 `GET /tools` lists the contracts. Try a request with curl or edit any of the eight examples in the playground.
 

@@ -1,0 +1,7 @@
+dist/
+site.tar.gz
+
+actions_log.jsonl
+*.tmp
+node_modules/
+.env

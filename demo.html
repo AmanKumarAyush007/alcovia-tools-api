@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alcovia · Tools API</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.5 system-ui,sans-serif;color:#122c2c;background:#f5f7f6;--green:#006357;--line:#d4ddda}
+body{margin:0}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header>div,main{max-width:1180px;margin:auto;padding:0 4%}
+header>div,.bar,.heading,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header>div{height:74px}
+strong{display:flex;gap:12px;align-items:center;font-size:1.25rem;letter-spacing:-.04em}
+svg{width:34px;height:34px}
+a{color:var(--green);font-weight:600;text-underline-offset:4px}
+.heading{margin:42px 0 26px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(2rem,4vw,3rem);line-height:1.2;letter-spacing:-.055em;font-weight:650}
+p{margin:8px 0 0;color:#48635f}
+button,select{cursor:pointer;font:inherit;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:10px 16px;color:inherit;background:white}
+button:hover,select:hover{border-color:var(--green)}
+button:disabled{opacity:.6}
+#run{background:var(--green);color:white;border-color:var(--green);padding-inline:24px}
+#run:hover{background:#004a40}
+.route{display:flex;gap:12px;margin-bottom:22px}
+.endpoint{display:flex;align-items:center;gap:8px;padding-left:14px;border:1px solid var(--line);background:white;border-radius:8px;flex:1;min-width:0}
+code,textarea,pre,select,.endpoint{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
+.endpoint span{background:#daf3e4;color:#00594d;font:bold .8rem system-ui;border-radius:5px;padding:4px 9px;margin-right:6px}
+select{border:none;padding-left:0;min-width:0;flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+section{min-width:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:white}
+section+section{background:#112c2e;color:white;border-color:#112c2e}
+.bar{padding:15px 20px;border-bottom:1px solid var(--line);font-weight:600;height:56px}
+.bar button,footer button{font-size:.9rem;background:none;padding:0;border:0;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+section+section .bar{border-color:#375252}
+#status{font-size:.875rem;color:#91efcb}
+textarea,pre{display:block;margin:0;padding:21px;width:100%;height:380px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:0;font-size:.95rem;line-height:1.65;resize:none;color:#143f40;tab-size:2}
+textarea:focus{outline:2px solid #28a889;outline-offset:-3px}
+pre{color:#baf3df}
+footer{margin:22px 0 38px;color:#49615f;font-size:.9rem;flex-wrap:wrap}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.route{flex-direction:column}.endpoint{font-size:.86rem;padding-left:8px;gap:2px}.heading{margin-top:24px}textarea{height:260px}pre{height:280px}header>div{height:62px}a{font-size:.875rem}}
+</style>
+</head>
+<body>
+<header><div><strong><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006357"/><path d="M13 11l-7 7 7 7m10-14 7 7-7 7M20 8l-4 20" fill="none" stroke="#baf8d3" stroke-width="2.5" stroke-linejoin="round"/></svg>Alcovia Tools</strong><a href="/tools" target="_blank" rel="noopener">Tool schemas ↗</a></div></header>
+<main>
+<div class="heading"><div><h1>API playground</h1><p>Choose a tool, edit the JSON and run a request against the live API.</p></div></div>
+<div class="route"><div class="endpoint"><span>POST</span>/tools/<select id="tool" aria-label="Tool"></select></div><button id="run">Run request &nbsp; →</button></div>
+<div class="grid">
+<section><div class="bar"><label for="body">Request body</label><button id="example">Restore example</button></div><textarea id="body" spellcheck="false"></textarea></section>
+<section><div class="bar">Response <span id="status" role="status"></span></div><pre id="result" tabindex="0"></pre></section>
+</div>
+<footer><span>Shared demo · Use synthetic data only. Actions persist until reset.</span><button id="reset">Reset demo data</button></footer>
+</main>
+<script>
+const examples = /*EXAMPLES*/;
+const el = id => document.getElementById(id);
+const tool=el("tool"), editor=el("body"), result=el("result"), statusText=el("status");
+for(const row of examples) tool.add(new Option(row.tool,row.tool));
+function display(status,data,failed=false) {
+  result.textContent=typeof data==="string"?data:JSON.stringify(data,null,2);
+  statusText.textContent=status;
+  statusText.style.color=failed?"#ffbcaa":"#91efcb";
+}
+function restore() {
+  const row=examples.find(x=>x.tool===tool.value);
+  editor.value=JSON.stringify(row.request,null,2);
+  display("Ready","Run the request to see its response.");
+}
+async function run(reset=false) {
+  let body;
+  try {body=reset?"{}":JSON.stringify(JSON.parse(editor.value))}
+  catch {display("Invalid JSON","Check the request body and try again.",true);return}
+  const controls=document.querySelectorAll("button,select,textarea");
+  controls.forEach(c=>c.disabled=true);
+  display("Running…","");
+  try {
+    const response=await fetch(reset?"/reset":"/tools/"+tool.value,{method:"POST",headers:{"Content-Type":"application/json"},body});
+    const data=await response.json();
+    display(response.status+(data.ok?" · Success":" · Refused"),data,!data.ok);
+  } catch {display("Unavailable","Could not retrieve the response. Verify the current state before repeating an action.",true)}
+  finally {controls.forEach(c=>c.disabled=false)}
+}
+tool.onchange=restore;
+el("example").onclick=restore;
+el("run").onclick=()=>run();
+el("reset").onclick=()=>{if(confirm("Clear all shared demo actions and restore the original sessions?"))run(true)};
+restore();
+run();
+</script>
+</body>
+</html>
